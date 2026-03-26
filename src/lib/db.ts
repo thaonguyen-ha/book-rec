@@ -1,7 +1,4 @@
-import fs from "fs";
-import path from "path";
-
-const DB_PATH = path.join(process.cwd(), "books.json");
+import { sql } from "@vercel/postgres";
 
 export type BookCategory = "fucked-up" | "easy";
 export type BookStatus = "suggestion" | "read";
@@ -20,66 +17,45 @@ export interface Book {
   created_at: string;
 }
 
-interface Store {
-  nextId: number;
-  books: Book[];
+export async function getAllBooks(): Promise<Book[]> {
+  const { rows } = await sql<Book>`SELECT * FROM books ORDER BY created_at DESC`;
+  return rows;
 }
 
-function readStore(): Store {
-  if (!fs.existsSync(DB_PATH)) {
-    return { nextId: 1, books: [] };
-  }
-  return JSON.parse(fs.readFileSync(DB_PATH, "utf-8")) as Store;
+export async function addBook(book: Omit<Book, "id" | "created_at">): Promise<Book> {
+  const { rows } = await sql<Book>`
+    INSERT INTO books (title, author, category, status, suggested_by, notes, read_date, semester, cover_url)
+    VALUES (
+      ${book.title}, ${book.author}, ${book.category}, ${book.status},
+      ${book.suggested_by}, ${book.notes}, ${book.read_date}, ${book.semester}, ${book.cover_url}
+    )
+    RETURNING *
+  `;
+  return rows[0];
 }
 
-function writeStore(store: Store): void {
-  fs.writeFileSync(DB_PATH, JSON.stringify(store, null, 2), "utf-8");
+export async function updateCover(id: number, cover_url: string): Promise<void> {
+  await sql`UPDATE books SET cover_url = ${cover_url} WHERE id = ${id}`;
 }
 
-export function getAllBooks(): Book[] {
-  return readStore().books.slice().reverse();
+export async function deleteBook(id: number): Promise<void> {
+  await sql`DELETE FROM books WHERE id = ${id}`;
 }
 
-export function addBook(book: Omit<Book, "id" | "created_at">): Book {
-  const store = readStore();
-  const newBook: Book = {
-    ...book,
-    id: store.nextId,
-    created_at: new Date().toISOString(),
-  };
-  store.books.push(newBook);
-  store.nextId += 1;
-  writeStore(store);
-  return newBook;
+export async function getRandomNewSuggestion(category: BookCategory): Promise<Book | null> {
+  const { rows } = await sql<Book>`
+    SELECT * FROM books
+    WHERE status = 'suggestion' AND category = ${category}
+    ORDER BY RANDOM() LIMIT 1
+  `;
+  return rows[0] ?? null;
 }
 
-export function updateBook(id: number, patch: Partial<Omit<Book, "id" | "created_at">>): void {
-  const store = readStore();
-  store.books = store.books.map((b) => (b.id === id ? { ...b, ...patch } : b));
-  writeStore(store);
-}
-
-export function deleteBook(id: number): void {
-  const store = readStore();
-  store.books = store.books.filter((b) => b.id !== id);
-  writeStore(store);
-}
-
-function pickRandom(pool: Book[]): Book | null {
-  if (pool.length === 0) return null;
-  return pool[Math.floor(Math.random() * pool.length)];
-}
-
-// New suggestion filtered by category
-export function getRandomNewSuggestion(category: BookCategory): Book | null {
-  return pickRandom(
-    readStore().books.filter((b) => b.status === "suggestion" && b.category === category)
-  );
-}
-
-// Re-read filtered by category
-export function getRandomReread(category: BookCategory): Book | null {
-  return pickRandom(
-    readStore().books.filter((b) => b.status === "read" && b.category === category)
-  );
+export async function getRandomReread(category: BookCategory): Promise<Book | null> {
+  const { rows } = await sql<Book>`
+    SELECT * FROM books
+    WHERE status = 'read' AND category = ${category}
+    ORDER BY RANDOM() LIMIT 1
+  `;
+  return rows[0] ?? null;
 }

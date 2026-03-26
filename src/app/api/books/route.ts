@@ -3,7 +3,7 @@ import { getAllBooks, addBook, BookCategory } from "@/lib/db";
 import { fetchCoverUrl } from "@/lib/covers";
 
 export async function GET() {
-  return NextResponse.json(getAllBooks());
+  return NextResponse.json(await getAllBooks());
 }
 
 export async function POST(req: NextRequest) {
@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
   }
 
   const cover_url = await fetchCoverUrl(title, author || null);
-  const book = addBook({
+  const book = await addBook({
     title,
     author: author || null,
     category,

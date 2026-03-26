@@ -6,6 +6,6 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  deleteBook(Number(id));
+  await deleteBook(Number(id));
   return new NextResponse(null, { status: 204 });
 }

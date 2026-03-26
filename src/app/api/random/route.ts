@@ -12,13 +12,13 @@ export async function GET(req: NextRequest) {
   }
 
   if (mode === "new") {
-    const book = getRandomNewSuggestion(category);
+    const book = await getRandomNewSuggestion(category);
     if (!book) return NextResponse.json({ error: "No suggestions for this category" }, { status: 404 });
     return NextResponse.json(book);
   }
 
   if (mode === "reread") {
-    const book = getRandomReread(category);
+    const book = await getRandomReread(category);
     if (!book) return NextResponse.json({ error: "No books in this category" }, { status: 404 });
     return NextResponse.json(book);
   }
