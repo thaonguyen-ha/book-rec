@@ -98,7 +98,15 @@ export default function Home() {
         </Link>
       </nav>
 
-      <main className="flex-1 flex flex-col items-center justify-center px-6">
+      <main className="flex-1 flex flex-col items-center justify-center px-6 gap-10 text-center">
+        {/* Heading — stays fixed across all steps */}
+        <div className="space-y-2">
+          <p className="text-xs tracking-widest uppercase text-zinc-400">Book Club</p>
+          <h1 className="text-4xl font-bold tracking-tight text-zinc-900 dark:text-white">
+            What are we in the mood for today?
+          </h1>
+        </div>
+
         {/* Animated container */}
         <div
           className="w-full max-w-lg flex flex-col items-center gap-10 text-center"
@@ -111,12 +119,6 @@ export default function Home() {
           {/* ── Step 1 ── */}
           {phase === "step1" && (
             <>
-              <div className="space-y-2">
-                <p className="text-xs tracking-widest uppercase text-zinc-400">Book Club</p>
-                <h1 className="text-4xl font-bold tracking-tight text-zinc-900 dark:text-white">
-                  What are you looking for?
-                </h1>
-              </div>
 
               <div className="flex flex-col sm:flex-row gap-3 w-full">
                 {(
@@ -141,15 +143,6 @@ export default function Home() {
           {/* ── Step 2 ── */}
           {phase === "step2" && (
             <>
-              <div className="space-y-2">
-                <p className="text-xs tracking-widest uppercase text-zinc-400">
-                  {intent === "new" ? "New read" : "Revisiting"}
-                </p>
-                <h1 className="text-4xl font-bold tracking-tight text-zinc-900 dark:text-white">
-                  What kind of book?
-                </h1>
-              </div>
-
               <div className="flex flex-col sm:flex-row gap-3 w-full">
                 <button
                   onClick={() => selectCategory("fucked-up")}
