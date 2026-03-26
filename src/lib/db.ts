@@ -65,10 +65,19 @@ export function deleteBook(id: number): void {
   writeStore(store);
 }
 
-export function getRandomSuggestion(category: BookCategory): Book | null {
-  const pool = readStore().books.filter(
-    (b) => b.status === "suggestion" && b.category === category
-  );
+function pickRandom(pool: Book[]): Book | null {
   if (pool.length === 0) return null;
   return pool[Math.floor(Math.random() * pool.length)];
+}
+
+// "I want to read something new" — any unread suggestion
+export function getRandomNewSuggestion(): Book | null {
+  return pickRandom(readStore().books.filter((b) => b.status === "suggestion"));
+}
+
+// "I want to get f*cked again" / "I want an easy re-read" — from already-read
+export function getRandomReread(category: BookCategory): Book | null {
+  return pickRandom(
+    readStore().books.filter((b) => b.status === "read" && b.category === category)
+  );
 }

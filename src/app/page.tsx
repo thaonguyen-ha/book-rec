@@ -12,20 +12,67 @@ interface Book {
   notes: string | null;
   cover_url: string | null;
   category: "fucked-up" | "easy";
+  status: "suggestion" | "read";
+  semester: string | null;
 }
 
+type Mode = "new" | "reread-fucked-up" | "reread-easy";
 type PickState = "idle" | "loading" | "found" | "empty";
+
+const OPTIONS: {
+  mode: Mode;
+  emoji: string;
+  label: string;
+  sublabel: string;
+  activeColors: string;
+  hoverColors: string;
+  resultColors: string;
+}[] = [
+  {
+    mode: "new",
+    emoji: "✨",
+    label: "I want to read something new",
+    sublabel: "Pick from the suggestion list",
+    activeColors: "border-violet-500 bg-violet-50 dark:bg-violet-950/30",
+    hoverColors: "hover:border-violet-400 hover:bg-violet-50/50 dark:hover:bg-violet-950/20",
+    resultColors: "border-violet-200 bg-violet-50 dark:border-violet-800 dark:bg-violet-950/30",
+  },
+  {
+    mode: "reread-fucked-up",
+    emoji: "🔥",
+    label: "I want to get f*cked again",
+    sublabel: "Revisit a previous gut-punch",
+    activeColors: "border-red-500 bg-red-50 dark:bg-red-950/30",
+    hoverColors: "hover:border-red-400 hover:bg-red-50/50 dark:hover:bg-red-950/20",
+    resultColors: "border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-950/30",
+  },
+  {
+    mode: "reread-easy",
+    emoji: "🌿",
+    label: "I want an easy re-read",
+    sublabel: "Something comforting you've loved before",
+    activeColors: "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30",
+    hoverColors: "hover:border-emerald-400 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20",
+    resultColors: "border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/30",
+  },
+];
+
+function apiParams(mode: Mode): string {
+  if (mode === "new") return "mode=new";
+  if (mode === "reread-fucked-up") return "mode=reread&category=fucked-up";
+  return "mode=reread&category=easy";
+}
 
 export default function Home() {
   const [pick, setPick] = useState<Book | null>(null);
   const [state, setState] = useState<PickState>("idle");
-  const [activeCategory, setActiveCategory] = useState<"fucked-up" | "easy" | null>(null);
+  const [activeMode, setActiveMode] = useState<Mode | null>(null);
 
-  async function handlePick(category: "fucked-up" | "easy") {
+  async function handlePick(mode: Mode) {
     setState("loading");
-    setActiveCategory(category);
+    setActiveMode(mode);
     setPick(null);
-    const res = await fetch(`/api/random?category=${category}`);
+    const res = await fetch(`/api/random?${apiParams(mode)}`);
     if (res.ok) {
       setPick(await res.json());
       setState("found");
@@ -33,6 +80,8 @@ export default function Home() {
       setState("empty");
     }
   }
+
+  const activeOption = OPTIONS.find((o) => o.mode === activeMode);
 
   return (
     <div className="min-h-screen bg-white dark:bg-zinc-950 flex flex-col">
@@ -46,66 +95,51 @@ export default function Home() {
         </Link>
       </nav>
 
-      {/* Hero */}
-      <main className="flex-1 flex flex-col items-center justify-center px-6 text-center gap-12">
+      <main className="flex-1 flex flex-col items-center justify-center px-6 text-center gap-10">
         <div className="space-y-3">
           <p className="text-sm font-medium tracking-widest text-zinc-400 uppercase">Book Club</p>
           <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-zinc-900 dark:text-white">
-            I&rsquo;m bored.<br />What should I read?
+            What&rsquo;s the vibe tonight?
           </h1>
         </div>
 
-        {/* Choice buttons */}
-        <div className="flex flex-col sm:flex-row gap-4 w-full max-w-lg">
-          <button
-            onClick={() => handlePick("easy")}
-            disabled={state === "loading"}
-            className={`flex-1 rounded-2xl border-2 px-6 py-8 text-left transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed ${
-              activeCategory === "easy" && state !== "idle"
-                ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30"
-                : "border-zinc-200 dark:border-zinc-800 hover:border-emerald-400 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20"
-            }`}
-          >
-            <div className="text-2xl mb-2">🌿</div>
-            <div className="font-semibold text-zinc-900 dark:text-white text-lg">Easy read</div>
-            <div className="text-sm text-zinc-500 mt-1">Something breezy & fun</div>
-          </button>
-
-          <button
-            onClick={() => handlePick("fucked-up")}
-            disabled={state === "loading"}
-            className={`flex-1 rounded-2xl border-2 px-6 py-8 text-left transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed ${
-              activeCategory === "fucked-up" && state !== "idle"
-                ? "border-red-500 bg-red-50 dark:bg-red-950/30"
-                : "border-zinc-200 dark:border-zinc-800 hover:border-red-400 hover:bg-red-50/50 dark:hover:bg-red-950/20"
-            }`}
-          >
-            <div className="text-2xl mb-2">🔥</div>
-            <div className="font-semibold text-zinc-900 dark:text-white text-lg">I want to get f*cked up</div>
-            <div className="text-sm text-zinc-500 mt-1">Something brutal & unforgettable</div>
-          </button>
+        {/* Three options */}
+        <div className="flex flex-col gap-3 w-full max-w-md">
+          {OPTIONS.map((opt) => {
+            const isActive = activeMode === opt.mode && state !== "idle";
+            return (
+              <button
+                key={opt.mode}
+                onClick={() => handlePick(opt.mode)}
+                disabled={state === "loading"}
+                className={`rounded-2xl border-2 px-6 py-5 text-left transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed ${
+                  isActive ? opt.activeColors : `border-zinc-200 dark:border-zinc-800 ${opt.hoverColors}`
+                }`}
+              >
+                <span className="text-xl mr-2">{opt.emoji}</span>
+                <span className="font-semibold text-zinc-900 dark:text-white">{opt.label}</span>
+                <p className="text-sm text-zinc-500 mt-1 ml-8">{opt.sublabel}</p>
+              </button>
+            );
+          })}
         </div>
 
         {/* Result */}
         {state === "loading" && (
-          <p className="text-zinc-400 text-sm animate-pulse">Picking something for you…</p>
+          <p className="text-zinc-400 text-sm animate-pulse">Finding something for you…</p>
         )}
 
         {state === "empty" && (
           <p className="text-zinc-400 text-sm">
-            No suggestions in this category yet.{" "}
-            <Link href="/add" className="underline hover:text-zinc-600">Add one?</Link>
+            Nothing here yet.{" "}
+            {activeMode === "new" && (
+              <Link href="/add" className="underline hover:text-zinc-600">Add a suggestion?</Link>
+            )}
           </p>
         )}
 
-        {state === "found" && pick && (
-          <div
-            className={`w-full max-w-lg rounded-2xl border-2 p-6 flex gap-5 items-start text-left ${
-              activeCategory === "easy"
-                ? "border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/30"
-                : "border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-950/30"
-            }`}
-          >
+        {state === "found" && pick && activeOption && (
+          <div className={`w-full max-w-md rounded-2xl border-2 p-6 flex gap-5 items-start text-left ${activeOption.resultColors}`}>
             {pick.cover_url && (
               <Image
                 src={pick.cover_url}
@@ -117,20 +151,23 @@ export default function Home() {
             )}
             <div className="flex-1 min-w-0">
               <p className="text-xs font-semibold tracking-widest uppercase text-zinc-400 mb-1">
-                Tonight&rsquo;s pick
+                {activeMode === "new" ? "Next read" : "Tonight's pick"}
               </p>
               <h2 className="text-xl font-bold text-zinc-900 dark:text-white leading-tight">{pick.title}</h2>
               {pick.author && (
                 <p className="text-sm text-zinc-500 mt-0.5">by {pick.author}</p>
               )}
+              {pick.semester && (
+                <p className="text-sm text-zinc-400 mt-1">Read in {pick.semester}</p>
+              )}
               {pick.suggested_by && (
-                <p className="text-sm text-zinc-400 mt-2">Suggested by {pick.suggested_by}</p>
+                <p className="text-sm text-zinc-400 mt-1">Suggested by {pick.suggested_by}</p>
               )}
               {pick.notes && (
                 <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-2 italic">&ldquo;{pick.notes}&rdquo;</p>
               )}
               <button
-                onClick={() => handlePick(activeCategory!)}
+                onClick={() => handlePick(activeMode!)}
                 className="mt-4 text-xs text-zinc-400 hover:text-zinc-600 underline"
               >
                 Pick again
