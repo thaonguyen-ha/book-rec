@@ -71,12 +71,30 @@ npm run build
 npm run start
 ```
 
+## Workflow
+
+Every session starts with a to-do list that breaks the task into discrete steps. Mark each item complete as you go before moving to the next.
+
+## Git Workflow
+
+After every iteration or meaningful change, create a git commit with an informative message. Commit messages should:
+- Use the imperative mood ("Add feature" not "Added feature")
+- Briefly describe *what* changed and *why* if not obvious
+- Examples: `Add book cover fetching via Open Library API`, `Redesign UI into three-page layout`, `Fix random picker to filter by category`
+
+```bash
+git add <specific files>
+git commit -m "Short description of what changed"
+```
+
+Never commit `books.json`, `node_modules/`, or `.next/`.
+
 ## Notes
 
 - `books.json` is auto-created on first server request; it's gitignored
 - The data file lives at the project root (next to `package.json`)
 - No native modules — pure Node.js `fs` for storage, zero build dependencies
-- The UI is a single client component in `src/app/page.tsx`; keep it simple
+- Three pages: `/` (random picker), `/add` (suggest a book), `/library` (full list)
 
 ## Future Ideas
 
