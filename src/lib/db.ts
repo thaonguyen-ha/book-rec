@@ -70,12 +70,14 @@ function pickRandom(pool: Book[]): Book | null {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
-// "I want to read something new" — any unread suggestion
-export function getRandomNewSuggestion(): Book | null {
-  return pickRandom(readStore().books.filter((b) => b.status === "suggestion"));
+// New suggestion filtered by category
+export function getRandomNewSuggestion(category: BookCategory): Book | null {
+  return pickRandom(
+    readStore().books.filter((b) => b.status === "suggestion" && b.category === category)
+  );
 }
 
-// "I want to get f*cked again" / "I want an easy re-read" — from already-read
+// Re-read filtered by category
 export function getRandomReread(category: BookCategory): Book | null {
   return pickRandom(
     readStore().books.filter((b) => b.status === "read" && b.category === category)
