@@ -34,10 +34,33 @@ export default function LibraryPage() {
   const [books, setBooks] = useState<Book[]>([]);
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<Sort>("added");
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshMsg, setRefreshMsg] = useState<string | null>(null);
 
-  useEffect(() => {
+  function loadBooks() {
     fetch("/api/books").then((r) => r.json()).then(setBooks);
-  }, []);
+  }
+
+  useEffect(() => { loadBooks(); }, []);
+
+  async function handleRefreshCovers() {
+    setRefreshing(true);
+    setRefreshMsg(null);
+    try {
+      const res = await fetch("/api/covers/refresh", { method: "POST" });
+      const data = await res.json();
+      setRefreshMsg(
+        data.updated === 0
+          ? "All covers are already up to date."
+          : `Updated ${data.updated} of ${data.total} missing cover${data.total !== 1 ? "s" : ""}.`
+      );
+      if (data.updated > 0) loadBooks();
+    } catch {
+      setRefreshMsg("Something went wrong — try again.");
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   const filtered = books
     .filter((b) => {
@@ -77,7 +100,19 @@ export default function LibraryPage() {
             <p className="text-sm font-medium tracking-widest text-zinc-400 uppercase mb-1">Book Club</p>
             <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">Library</h1>
           </div>
-          <p className="text-sm text-zinc-400">{filtered.length} books</p>
+          <div className="flex flex-col items-end gap-1.5">
+            <p className="text-sm text-zinc-400">{filtered.length} books</p>
+            <button
+              onClick={handleRefreshCovers}
+              disabled={refreshing}
+              className="text-xs text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300 transition-colors disabled:opacity-40"
+            >
+              {refreshing ? "Fetching covers…" : "Refresh covers"}
+            </button>
+            {refreshMsg && (
+              <p className="text-xs text-zinc-400">{refreshMsg}</p>
+            )}
+          </div>
         </div>
 
         {/* Filters + Sort */}
