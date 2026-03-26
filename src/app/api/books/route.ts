@@ -7,6 +7,11 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const pw = req.headers.get("x-add-password");
+  if (!pw || pw !== process.env.ADD_PASSWORD) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const body = await req.json();
   const { title, author, category, status, suggested_by, notes, read_date, semester } = body;
 

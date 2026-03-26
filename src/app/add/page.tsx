@@ -1,11 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+const SESSION_KEY = "bc_unlocked";
+
 export default function AddPage() {
   const router = useRouter();
+  const [unlocked, setUnlocked] = useState(false);
+  const [password, setPassword] = useState("");
+  const [pwError, setPwError] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [form, setForm] = useState({
     title: "",
     author: "",
@@ -16,17 +22,87 @@ export default function AddPage() {
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
 
+  useEffect(() => {
+    if (sessionStorage.getItem(SESSION_KEY) === "1") setUnlocked(true);
+  }, []);
+
+  async function handleUnlock(e: React.FormEvent) {
+    e.preventDefault();
+    setChecking(true);
+    setPwError(false);
+    const res = await fetch("/api/auth", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password }),
+    });
+    setChecking(false);
+    if (res.ok) {
+      sessionStorage.setItem(SESSION_KEY, "1");
+      setUnlocked(true);
+    } else {
+      setPwError(true);
+      setPassword("");
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
     await fetch("/api/books", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-add-password": password || sessionStorage.getItem(SESSION_KEY) || "",
+      },
       body: JSON.stringify({ ...form, status: "suggestion" }),
     });
     setSubmitting(false);
     setDone(true);
     setTimeout(() => router.push("/"), 1200);
+  }
+
+  if (!unlocked) {
+    return (
+      <div className="min-h-screen bg-white dark:bg-zinc-950 flex flex-col">
+        <nav className="flex items-center justify-between px-8 py-5">
+          <Link href="/" className="text-sm text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition-colors">
+            ← Back
+          </Link>
+        </nav>
+        <main className="flex-1 flex flex-col items-center justify-center px-6">
+          <div className="w-full max-w-sm space-y-6">
+            <div>
+              <p className="text-sm font-medium tracking-widest text-zinc-400 uppercase mb-2">Members only</p>
+              <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">Enter password</h1>
+            </div>
+            <form onSubmit={handleUnlock} className="space-y-4">
+              <input
+                type="password"
+                autoFocus
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Password"
+                className={`w-full rounded-xl border px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400 bg-white dark:bg-zinc-900 placeholder:text-zinc-300 dark:placeholder:text-zinc-600 ${
+                  pwError
+                    ? "border-red-400 dark:border-red-700"
+                    : "border-zinc-200 dark:border-zinc-700"
+                }`}
+              />
+              {pwError && (
+                <p className="text-sm text-red-500">Incorrect password.</p>
+              )}
+              <button
+                type="submit"
+                disabled={checking || !password}
+                className="w-full rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 py-3 text-sm font-semibold hover:opacity-80 transition-opacity disabled:opacity-50"
+              >
+                {checking ? "Checking…" : "Unlock"}
+              </button>
+            </form>
+          </div>
+        </main>
+      </div>
+    );
   }
 
   return (
@@ -75,7 +151,7 @@ export default function AddPage() {
                           : "border-zinc-200 dark:border-zinc-700 text-zinc-500 hover:border-zinc-300"
                       }`}
                     >
-                      {cat === "easy" ? "🌿 Easy Read" : "🔥 F*cked Up"}
+                      {cat === "easy" ? "Easy Read" : "F*cked Up"}
                     </button>
                   ))}
                 </div>
