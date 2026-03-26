@@ -42,3 +42,6 @@ next-env.d.ts
 
 # data store
 books.json
+
+# local dev instructions (not for public repo)
+CLAUDE.md
