@@ -18,6 +18,7 @@ interface Book {
 }
 
 type Filter = "all" | "fucked-up" | "easy" | "suggestion" | "read";
+type Sort = "added" | "alpha";
 
 const CATEGORY_BADGE: Record<string, string> = {
   "fucked-up": "bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-400",
@@ -32,19 +33,24 @@ const STATUS_BADGE: Record<string, string> = {
 export default function LibraryPage() {
   const [books, setBooks] = useState<Book[]>([]);
   const [filter, setFilter] = useState<Filter>("all");
+  const [sort, setSort] = useState<Sort>("added");
 
   useEffect(() => {
     fetch("/api/books").then((r) => r.json()).then(setBooks);
   }, []);
 
-  const filtered = books.filter((b) => {
-    if (filter === "all") return true;
-    if (filter === "fucked-up") return b.category === "fucked-up";
-    if (filter === "easy") return b.category === "easy";
-    if (filter === "suggestion") return b.status === "suggestion";
-    if (filter === "read") return b.status === "read";
-    return true;
-  });
+  const filtered = books
+    .filter((b) => {
+      if (filter === "all") return true;
+      if (filter === "fucked-up") return b.category === "fucked-up";
+      if (filter === "easy") return b.category === "easy";
+      if (filter === "suggestion") return b.status === "suggestion";
+      if (filter === "read") return b.status === "read";
+      return true;
+    })
+    .sort((a, b) =>
+      sort === "alpha" ? a.title.localeCompare(b.title) : 0
+    );
 
   const filters: { key: Filter; label: string }[] = [
     { key: "all", label: "All" },
@@ -74,8 +80,9 @@ export default function LibraryPage() {
           <p className="text-sm text-zinc-400">{filtered.length} books</p>
         </div>
 
-        {/* Filters */}
-        <div className="flex gap-2 flex-wrap mb-8">
+        {/* Filters + Sort */}
+        <div className="flex items-center justify-between flex-wrap gap-4 mb-8">
+        <div className="flex gap-2 flex-wrap">
           {filters.map(({ key, label }) => (
             <button
               key={key}
@@ -89,6 +96,25 @@ export default function LibraryPage() {
               {label}
             </button>
           ))}
+        </div>
+
+          {/* Sort */}
+          <div className="flex items-center gap-1.5 text-sm">
+            <span className="text-zinc-400 mr-1">Sort:</span>
+            {([["added", "Date added"], ["alpha", "A–Z"]] as const).map(([key, label]) => (
+              <button
+                key={key}
+                onClick={() => setSort(key)}
+                className={`rounded-full px-3 py-1 text-sm font-medium transition-colors ${
+                  sort === key
+                    ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-900"
+                    : "bg-zinc-100 text-zinc-500 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Table */}
