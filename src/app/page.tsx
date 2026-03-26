@@ -101,7 +101,7 @@ export default function Home() {
       <main className="flex-1 flex flex-col items-center justify-center px-6 gap-10 text-center">
         {/* Heading — stays fixed across all steps */}
         <div className="space-y-2">
-          <p className="text-xs tracking-widest uppercase text-zinc-400">Book Club</p>
+          <p className="text-xs tracking-widest uppercase text-zinc-400">F*cked Up Book Club</p>
           <h1 className="text-4xl font-bold tracking-tight text-zinc-900 dark:text-white">
             What are we in the mood for today?
           </h1>
@@ -220,12 +220,6 @@ export default function Home() {
                       </p>
                     )}
                     <div className="flex gap-4 mt-4">
-                      <button
-                        onClick={pickAgain}
-                        className="text-xs text-zinc-400 hover:text-zinc-600 underline transition-colors"
-                      >
-                        Pick again
-                      </button>
                       <button
                         onClick={startOver}
                         className="text-xs text-zinc-400 hover:text-zinc-600 underline transition-colors"
